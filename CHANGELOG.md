@@ -1,5 +1,19 @@
 # Change Log
 
+## Unreleased
+
+### Changes
+
+* Add the opt-in `markdown-pdf.relativeFileLinks` setting to rewrite local PDF links as relative file links so linked PDFs can be moved together
+* Add the `markdown-pdf.plantumlJarPath` setting to render PlantUML diagrams locally with Java and a PlantUML JAR. The existing PlantUML server remains the default when the setting is empty
+* Add draw.io XML rendering in `drawio` fenced code blocks, using the new `markdown-pdf.drawioExecutablePath` setting to export locally with draw.io Desktop. Embed the first page as SVG in HTML, PDF, PNG, and JPEG exports
+
+### Fixes
+
+* Resolve local PlantUML `!include` paths from the Markdown file directory when rendering with a JAR
+
+* Apply outline heading styles only when headings have been filtered, preserving ordinary HTML export output
+
 ## 2.2.0 (2026/07/28)
 
 ### Breaking Changes

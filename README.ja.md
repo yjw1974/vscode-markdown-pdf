@@ -29,7 +29,11 @@
 
 ## What's New
 
-バージョン 2 以降の主な新機能と改善点です。既存動作に影響する変更は [仕様変更](#仕様変更) を参照してください。
+### Unreleased
+
+- ローカルPDFへのリンクを相対パスに変換する設定を追加 ([詳細](#markdown-pdfrelativefilelinks))
+- ローカルのPlantUML JARによる図の描画を追加 ([詳細](#markdown-pdfplantumljarpath))
+- draw.io XMLから図を描画する機能を追加 ([詳細](#drawio))
 
 ### 2.2.0
 
@@ -185,7 +189,7 @@ See also: [markdown-pdf.markdown-it-include.enable](#markdown-pdfmarkdown-it-inc
 
 #### PlantUML
 
-[markdown-it-plantuml](https://github.com/gmunguia/markdown-it-plantuml) を使って [PlantUML](https://plantuml.com/) で UML 図をレンダリングします。2 つの等価な記法をサポートし、いずれも同じ `<img>` タグを生成し、[markdown-pdf.plantumlServer](#markdown-pdfplantumlserver) 設定を共有します。
+[markdown-it-plantuml](https://github.com/gmunguia/markdown-it-plantuml) を使って [PlantUML](https://plantuml.com/) で UML 図をレンダリングします。2 つの等価な記法をサポートし、ローカル JAR または [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver) 経由で描画できます。
 
 ##### Fenced code block
 
@@ -217,7 +221,29 @@ Preview (either form produces the same image)
 
 ![PlantUML](images/PlantUML.png)
 
-See also: [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver)
+既定では、設定された PlantUML サーバーに図を要求します。ローカルで描画する場合は、[markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath) に PlantUML の JAR ファイルを指定し、`java` が `PATH` から実行できるようにしてください。
+
+See also: [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver), [markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath)
+
+#### draw.io
+
+Markdown内の `drawio` コードブロックにXMLを書くと、draw.io DesktopでSVGに変換して図を埋め込みます。
+
+~~~markdown
+```drawio
+<mxGraphModel>
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="2" value="Hello" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="120" height="60" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
+```
+~~~
+
+[markdown-pdf.drawioExecutablePath](#markdown-pdfdrawioexecutablepath) にdraw.io Desktopの実行ファイルを指定してください。圧縮・非圧縮の `mxfile` と `mxGraphModel` に対応し、複数ページの場合は最初のページを描画します。SVGはHTML・PDF・PNG・JPEGに埋め込まれます。
 
 #### Mermaid
 
@@ -382,6 +408,7 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 ||[markdown-pdf.printBackground](#markdown-pdfprintbackground)|resource|
 ||[markdown-pdf.orientation](#markdown-pdforientation)|resource|
 ||[markdown-pdf.pageRanges](#markdown-pdfpageranges)|resource|
+||[markdown-pdf.relativeFileLinks](#markdown-pdfrelativefilelinks)|resource|
 ||[markdown-pdf.format](#markdown-pdfformat)|resource|
 ||[markdown-pdf.width](#markdown-pdfwidth)|resource|
 ||[markdown-pdf.height](#markdown-pdfheight)|resource|
@@ -398,7 +425,9 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 |[PlantUML options](#plantuml-options)|[markdown-pdf.plantumlOpenMarker](#markdown-pdfplantumlopenmarker)| |
 ||[markdown-pdf.plantumlCloseMarker](#markdown-pdfplantumlclosemarker)| |
 ||[markdown-pdf.plantumlServer](#markdown-pdfplantumlserver)| |
+||[markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath)| |
 |[markdown-it-include options](#markdown-it-include-options)|[markdown-pdf.markdown-it-include.enable](#markdown-pdfmarkdown-it-includeenable)| |
+|[draw.io options](#drawio-options)|[markdown-pdf.drawioExecutablePath](#markdown-pdfdrawioexecutablepath)|resource|
 |[mermaid options](#mermaid-options)|[markdown-pdf.mermaidServer](#markdown-pdfmermaidserver)| |
 |[math options](#math-options)|[markdown-pdf.math.enabled](#markdown-pdfmathenabled)| |
 ||[markdown-pdf.math.katex.macros](#markdown-pdfmathkatexmacros)| |
@@ -586,6 +615,15 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 
   - pdf only. [puppeteer page.pdf options](https://github.com/puppeteer/puppeteer/blob/main/docs/api/puppeteer.pdfoptions.md)
 
+#### `markdown-pdf.relativeFileLinks`
+  - 生成されたPDF内のローカルPDFリンクを相対ファイルリンクに変換します
+  - 生成されたPDFとリンク先PDFを同じフォルダに置く場合や、一緒に移動する場合に有効にします
+  - boolean. Default: false
+
+~~~javascript
+"markdown-pdf.relativeFileLinks": true
+~~~
+
 #### `markdown-pdf.displayHeaderFooter`
   - ヘッダーとフッター表示を有効にします
   - boolean. Default: true
@@ -732,11 +770,28 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
     ```
     [plantuml/plantuml-server - Docker Hub](https://hub.docker.com/r/plantuml/plantuml-server/)
 
+#### `markdown-pdf.plantumlJarPath`
+  - ローカルの PlantUML JAR ファイルのパスです。指定すると、2 つの PlantUML 記法を Java でローカル描画し、サーバーは使用しません。
+  - 相対パスは Markdown ファイルを含むワークスペースから解決されます。`${workspaceFolder}/plantuml.jar` も使用できます。
+  - Default: empty
+  - 相対パスの `!include` はMarkdownファイルのフォルダから解決します。
+  - Java が `PATH` から実行できる必要があります。
+
 ### markdown-it-include options
 
 #### `markdown-pdf.markdown-it-include.enable`
   - markdown-it-include を有効にします
   - boolean. Default: true
+
+### draw.io options
+
+#### `markdown-pdf.drawioExecutablePath`
+  - draw.io Desktop実行ファイルのパスです。drawioコードブロックの描画に必要です。
+  - Default: empty
+  - Windowsの例: `C:\Program Files\draw.io\draw.io.exe`
+  - macOSの例: `/Applications/draw.io.app/Contents/MacOS/draw.io`
+  - Linuxの例: `/usr/bin/drawio`。DesktopのエクスポートにはGUI環境またはXvfbが必要です。
+  - HTML・PDF・PNG・JPEGに対応します。描画に失敗した場合はエクスポートを中止し、エラーを報告します。
 
 ### mermaid options
 

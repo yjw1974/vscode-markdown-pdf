@@ -909,6 +909,11 @@
           "default": "http://www.plantuml.com/plantuml",
           "description": "plantuml server"
         },
+        "markdown-pdf.plantumlJarPath": {
+          "type": "string",
+          "default": "",
+          "description": "Path to a local PlantUML JAR. When set, PlantUML diagrams are rendered locally with Java."
+        },
         "markdown-pdf.StatusbarMessageTimeout": {
           "type": "number",
           "default": 10000,
@@ -923,6 +928,41 @@
           "type": "string",
           "default": "https://unpkg.com/mermaid/dist/mermaid.min.js",
           "description": "mermaid server."
+        },
+        "markdown-pdf.outline": {
+          "type": "boolean",
+          "default": true,
+          "description": "pdf only. Whether to generate a document outline (bookmarks) from the headings."
+        },
+        "markdown-pdf.outlineDepthFrom": {
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 6,
+          "description": "pdf only. Start level of headings to be included in the bookmarks."
+        },
+        "markdown-pdf.outlineDepthTo": {
+          "type": "integer",
+          "default": 6,
+          "minimum": 1,
+          "maximum": 6,
+          "description": "pdf only. End level of headings to be included in the bookmarks."
+        },
+        "markdown-pdf.outlineStartMarker": {
+          "type": "string",
+          "default": "",
+          "description": "pdf only. Any headings before this marker string in the HTML will be excluded from the bookmarks. (e.g. '<!-- /TOC -->')"
+        },
+        "markdown-pdf.relativeFileLinks": {
+          "type": "boolean",
+          "default": false,
+          "description": "pdf only. Rewrite local PDF links as relative file links so linked PDFs can be moved together with the generated PDF."
+        },
+        "markdown-pdf.drawioExecutablePath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "description": "Path to the draw.io Desktop executable used to render XML in drawio fenced code blocks."
         },
         "markdown-pdf.math.enabled": {
           "type": "boolean",
@@ -952,7 +992,8 @@
     "pretest:integration": "npm run build",
     "test:integration": "vscode-test --config .vscode-test.mjs --label integration",
     "presample": "npm run build",
-    "sample": "vscode-test --config .vscode-test.mjs --label sample"
+    "sample": "vscode-test --config .vscode-test.mjs --label sample",
+    "build:cli": "esbuild src/cli.ts --bundle --outfile=dist/cli.js --format=cjs --platform=node"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
@@ -976,6 +1017,7 @@
     "markdown-it-container": "^4.0.0",
     "markdown-it-emoji": "^3.0.0",
     "markdown-it-plantuml": "^1.4.1",
+    "pdf-lib": "^1.17.1",
     "plantuml-encoder": "^1.4.0",
     "puppeteer-core": "^24.40.0"
   }

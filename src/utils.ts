@@ -4,6 +4,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import { spawnSync } from 'child_process';
 import yaml from 'js-yaml';
 import type { HLJSApi } from 'highlight.js';
 import plantumlEncoder from 'plantuml-encoder';
@@ -364,6 +365,7 @@ interface PdfConfig {
   printBackground: boolean;
   pageRanges: string;
   margin: { top: string; right: string; bottom: string; left: string };
+  outline: boolean;
 }
 
 /** Builds the options object passed to Puppeteer's page.pdf() call. */
@@ -386,6 +388,7 @@ export function buildPdfOptions(config: PdfConfig): Record<string, unknown> {
     width: config.width,
     height: config.height,
     margin: config.margin,
+    outline: config.outline,
     timeout: 0,
   };
 }
@@ -424,6 +427,33 @@ export function buildImageOptions(config: ImageConfig): Record<string, unknown> 
     fullPage: true,
     omitBackground: config.omitBackground,
   };
+}
+
+/**
+ * Replaces heading tags (h1-h6) with div tags if they are outside the specified range
+ * or before the specified start marker.
+ * This is used to exclude certain heading levels from the PDF outline.
+ */
+export function filterHeadingLevels(html: string, from: number, to: number, startMarker?: string): string {
+  let startIndex = 0;
+  if (startMarker) {
+    const markerIndex = html.indexOf(startMarker);
+    if (markerIndex !== -1) {
+      startIndex = markerIndex + startMarker.length;
+    }
+  }
+
+  const headingRegex = /<h([1-6])(.*?)>([\s\S]*?)<\/h\1>/gi;
+  return html.replace(headingRegex, (match, level, attrs, content, offset) => {
+    const l = parseInt(level);
+    const isOutOfRange = l < from || l > to;
+    const isBeforeStart = offset < startIndex;
+
+    if (isOutOfRange || isBeforeStart) {
+      return `<div class="h${l}"${attrs}>${content}</div>`;
+    }
+    return match;
+  });
 }
 
 /** Returns a markdown-it highlight callback that renders mermaid blocks as <div> and other languages via highlight.js. */
@@ -468,15 +498,43 @@ interface PlantumlConfig {
   settingsOpenMarker: string;
   settingsCloseMarker: string;
   server: string;
+  jarPath?: string;
 }
 
 /** Builds the options object passed to the markdown-it-plantuml plugin. */
-export function buildPlantumlOptions(config: PlantumlConfig): { openMarker: string; closeMarker: string; server: string } {
+export interface PlantumlOptions {
+  openMarker: string;
+  closeMarker: string;
+  server: string;
+  jarPath?: string;
+  generateSource?: (umlCode: string, pluginOptions: { imageFormat?: string; diagramName?: string }) => string;
+}
+
+export function buildPlantumlOptions(config: PlantumlConfig): PlantumlOptions {
   return {
     openMarker: config.frontmatterOpenMarker || config.settingsOpenMarker || '@startuml',
     closeMarker: config.frontmatterCloseMarker || config.settingsCloseMarker || '@enduml',
     server: config.server,
+    jarPath: config.jarPath,
   };
+}
+
+/** Resolves a PlantUML JAR setting relative to the workspace containing the Markdown file. */
+export function resolvePlantumlJarPath(jarPath: string, workspaceFolder?: string): string {
+  if (jarPath.length === 0) {
+    return '';
+  }
+
+  const workspaceFolderPlaceholder = /\$\{workspaceFolder\}/g;
+  const resolvedPath = workspaceFolder
+    ? jarPath.replace(workspaceFolderPlaceholder, workspaceFolder)
+    : jarPath;
+
+  if (workspaceFolder && !path.isAbsolute(resolvedPath)) {
+    return path.join(workspaceFolder, resolvedPath);
+  }
+
+  return workspaceFolder ? path.normalize(resolvedPath) : resolvedPath;
 }
 
 interface HtmlViewDataConfig {
@@ -798,15 +856,55 @@ export function generateTmpHtmlFilename(filename: string): string {
   return path.join(f.dir, f.name + '_tmp.html');
 }
 
+/** Builds an image source using a local PlantUML JAR or the configured server. */
+export function buildPlantumlImageSource(source: string, server: string, jarPath = '', workingDirectory?: string): string {
+  if (jarPath.length === 0) {
+    const encoded = plantumlEncoder.encode(source);
+    return server + '/svg/' + encoded;
+  }
+
+  if (!fs.existsSync(jarPath)) {
+    throw new Error('PlantUML JAR not found: ' + jarPath);
+  }
+
+  const result = spawnSync(
+    'java',
+    ['-jar', path.resolve(jarPath), '-tsvg', '-pipe', '-charset', 'UTF-8'],
+    {
+      encoding: 'utf8',
+      input: source,
+      cwd: workingDirectory,
+      maxBuffer: 20 * 1024 * 1024,
+      windowsHide: process.platform === 'win32',
+    },
+  );
+
+  if (result.error) {
+    throw new Error('Unable to start Java for PlantUML: ' + result.error.message);
+  }
+
+  const stderr = result.stderr || '';
+  if (result.status !== 0) {
+    const details = stderr.toString().trim();
+    throw new Error('PlantUML JAR rendering failed' + (details ? ': ' + details : ''));
+  }
+
+  const svg = (result.stdout || '').toString();
+  if (!/<svg\b/i.test(svg)) {
+    throw new Error('PlantUML JAR did not return SVG output.');
+  }
+
+  return 'data:image/svg+xml;base64,' + Buffer.from(svg, 'utf8').toString('base64');
+}
+
 /**
  * Builds an <img> tag for a PlantUML source string. Produces the same
  * structural <img> format as markdown-it-plantuml (same server, /svg/
  * endpoint, alt="uml diagram") so that both the @startuml/@enduml path
  * and the ```plantuml fence path render equivalent diagrams.
  */
-export function buildPlantumlImgTag(source: string, server: string): string {
-  const encoded = plantumlEncoder.encode(source);
-  return '<img src="' + server + '/svg/' + encoded + '" alt="uml diagram">';
+export function buildPlantumlImgTag(source: string, server: string, jarPath = '', workingDirectory?: string): string {
+  return '<img src="' + buildPlantumlImageSource(source, server, jarPath, workingDirectory) + '" alt="uml diagram">';
 }
 
 // Sanitize mode for raw HTML in Markdown. 'gfm' removes dangerous tags per

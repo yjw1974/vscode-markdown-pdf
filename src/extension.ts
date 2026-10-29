@@ -1,3 +1,4 @@
+import { convertMarkdown } from './markdown-converter';
 // VS Code extension entry point: registers markdown-pdf commands and drives
 // the markdown-to-HTML/PDF/image conversion workflow via puppeteer-core.
 import * as vscode from 'vscode';
@@ -8,19 +9,7 @@ import * as utils from './utils';
 import * as chromiumResolver from './chromium-resolver';
 import * as logger from './logger';
 import * as diagnostics from './diagnostics';
-import { installSanitizeRules } from './markdown-it-sanitize';
-import hljs from 'highlight.js';
-import markdownIt from 'markdown-it';
-import { markdownItCheckbox } from './markdown-it-checkbox';
-import { full as markdownItEmojiFull } from 'markdown-it-emoji';
-import { markdownItNamedHeaders } from './markdown-it-named-headers';
-import markdownItContainer from 'markdown-it-container';
-import markdownItPlantuml from 'markdown-it-plantuml';
-import markdownItKatex from '@vscode/markdown-it-katex';
-import { mathFencePlugin } from './markdown-it-math-fence';
-import { mathBracketsPlugin } from './markdown-it-math-brackets';
-import { renderMath } from './math-renderer';
-import { markdownItInclude } from './markdown-it-include';
+import { rewriteLocalPdfLinksToRelative } from './pdf-links';
 import puppeteer from 'puppeteer-core';
 
 const EXTENSION_ROOT = path.join(__dirname, '..');
@@ -182,7 +171,7 @@ async function markdownPdf(option_type: string, isOnSave = false): Promise<void>
             sanitize: sanitizeMode,
           };
           logger.logInfo(diagnostics.buildStartDiagnostics(env, ctx, homeDir));
-          const converted = convertMarkdownToHtml(mdfilename, type, text, ctx, homeDir);
+          const converted = await convertMarkdownToHtml(mdfilename, type, text, ctx, homeDir);
           if (!converted) {
             // convertMarkdownToHtml already logged the failure and showed an error toast.
             // Skip this type instead of exporting a file with garbage content: makeHtml()
@@ -192,7 +181,14 @@ async function markdownPdf(option_type: string, isOnSave = false): Promise<void>
           }
           // Report is identical across export types (same source + mode); keep the latest.
           sanitizeReport = converted.report;
-          const html = makeHtml(converted.html, uri, ctx, homeDir);
+          let content = converted.html;
+          if (type === 'pdf') {
+            const outlineDepthFrom = vscode.workspace.getConfiguration('markdown-pdf', uri)['outlineDepthFrom'] || 1;
+            const outlineDepthTo = vscode.workspace.getConfiguration('markdown-pdf', uri)['outlineDepthTo'] || 6;
+            const outlineStartMarker = vscode.workspace.getConfiguration('markdown-pdf', uri)['outlineStartMarker'] || '';
+            content = utils.filterHeadingLevels(content, outlineDepthFrom, outlineDepthTo, outlineStartMarker);
+          }
+          const html = makeHtml(content, uri, ctx, homeDir);
           if (html === undefined) {
             // makeHtml already logged the failure and showed an error toast. Skip this type.
             continue;
@@ -240,196 +236,26 @@ function isMarkdownPdfOnSaveExclude(): boolean | undefined {
   }
 }
 
-function getFrontMatterBoolean(data: Record<string, unknown>, key: string): boolean | null | undefined {
-  const value = data[key];
-  return typeof value === 'boolean' || value === null ? value : undefined;
-}
-
-function getFrontMatterString(data: Record<string, unknown>, key: string): string | undefined {
-  const value = data[key];
-  return typeof value === 'string' ? value : undefined;
-}
-
-function getFrontMatterRecord(data: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
-  const value = data[key];
-  if (value && typeof value === 'object' && !Array.isArray(value)) {
-    return value as Record<string, unknown>;
-  }
-  return undefined;
-}
-
 /*
  * convert markdown to html (markdown-it)
  */
 // ctx/homeDir are used only in the catch block(s) to add diagnostic context to error logs.
-function convertMarkdownToHtml(
-  filename: string,
-  type: string,
-  text: string,
-  ctx: diagnostics.ConvertContext,
-  homeDir: string
-): { html: string; report: utils.SanitizeReport } | undefined {
-  const matterParts = utils.parseFrontMatter(text);
-  let statusbarmessage: vscode.Disposable | undefined;
-
+async function convertMarkdownToHtml(
+  filename: string, type: string, text: string,
+  ctx: diagnostics.ConvertContext, homeDir: string
+): Promise<{ html: string; report: utils.SanitizeReport } | undefined> {
+  const status = vscode.window.setStatusBarMessage('$(markdown) Converting (convertMarkdownToHtml) ...');
   try {
-    try {
-      statusbarmessage = vscode.window.setStatusBarMessage('$(markdown) Converting (convertMarkdownToHtml) ...');
-      const breaks = utils.setBooleanValue(
-        getFrontMatterBoolean(matterParts.data, 'breaks'),
-        vscode.workspace.getConfiguration('markdown-pdf')['breaks'],
-      );
-      const md = markdownIt(utils.buildMarkdownItOptions({
-        breaks: breaks,
-        hljs: hljs,
-        escapeHtml: markdownIt().utils.escapeHtml,
-      }) as markdownIt.Options);
-
-      // convert the img src of the markdown
-      const defaultRender = md.renderer.rules.image;
-      md.renderer.rules.image = function (tokens, idx, options, env, self) {
-        const token = tokens[idx];
-        const href = token.attrs![token.attrIndex('src')][1];
-        const transformedHref = utils.transformImageHref(href, type, filename);
-        token.attrs![token.attrIndex('src')][1] = transformedHref;
-        return defaultRender!(tokens, idx, options, env, self);
-      };
-
-      const sanitizeMode = (vscode.workspace.getConfiguration('markdown-pdf')['sanitize'] || 'gfm') as utils.SanitizeMode;
-      const sanitizeReport: utils.SanitizeReport = { removedElements: [], strippedAttributes: [] };
-      installSanitizeRules(
-        md,
-        sanitizeMode,
-        sanitizeReport,
-        type !== 'html' ? function (h: string) { return utils.transformHtmlBlock(h, filename); } : undefined,
-      );
-
-      // checkbox
-      md.use(markdownItCheckbox);
-
-      // emoji
-      const emoji_f = utils.setBooleanValue(
-        getFrontMatterBoolean(matterParts.data, 'emoji'),
-        vscode.workspace.getConfiguration('markdown-pdf')['emoji'],
-      );
-      if (emoji_f) {
-        const emojies_defs = JSON.parse(utils.readFile(path.join(EXTENSION_ROOT, 'data', 'emoji.json')) as string);
-        const emojiOptions = {
-          defs: emojies_defs
-        };
-        md.use(markdownItEmojiFull, emojiOptions);
-        md.renderer.rules.emoji = function (token, idx) {
-          const emoji = token[idx].markup;
-          const emojipath = path.join(EXTENSION_ROOT, 'node_modules', 'emoji-images', 'pngs', emoji + '.png');
-          const emojidata = utils.readFile(emojipath, null).toString('base64');
-          return utils.buildEmojiTag(emoji, emojidata);
-        };
-      }
-
-      // toc via the local named-headers plugin
-      const tocOptions = {
-        slugify: utils.Slug
-      };
-      md.use(markdownItNamedHeaders, tocOptions);
-
-      // markdown-it-container
-      // https://github.com/markdown-it/markdown-it-container
-      md.use(markdownItContainer, '', utils.buildContainerRenderer());
-
-      // PlantUML
-      // https://github.com/gmunguia/markdown-it-plantuml
-      const plantumlOptions = utils.buildPlantumlOptions({
-        frontmatterOpenMarker: getFrontMatterString(matterParts.data, 'plantumlOpenMarker'),
-        frontmatterCloseMarker: getFrontMatterString(matterParts.data, 'plantumlCloseMarker'),
-        settingsOpenMarker: vscode.workspace.getConfiguration('markdown-pdf')['plantumlOpenMarker'] || '',
-        settingsCloseMarker: vscode.workspace.getConfiguration('markdown-pdf')['plantumlCloseMarker'] || '',
-        server: vscode.workspace.getConfiguration('markdown-pdf')['plantumlServer'] || ''
-      });
-      md.use(markdownItPlantuml, plantumlOptions);
-
-      // Math rendering via KaTeX
-      // https://github.com/microsoft/vscode-markdown-it-katex (same plugin as VS Code's built-in Markdown Math)
-      const mathFrontmatter = getFrontMatterRecord(matterParts.data, 'math') || {};
-      const mathFrontmatterKatex = getFrontMatterRecord(mathFrontmatter, 'katex') || {};
-      const mathSettings = vscode.workspace.getConfiguration('markdown-pdf').get<{ enabled?: boolean; katex?: { macros?: Record<string, string> } }>('math') || {};
-      const mathEnabled = utils.setBooleanValue(
-        typeof mathFrontmatter['enabled'] === 'boolean' ? (mathFrontmatter['enabled'] as boolean) : undefined,
-        mathSettings.enabled,
-      ) ?? true;
-      const mathMacrosFrontmatter = getFrontMatterRecord(mathFrontmatterKatex, 'macros');
-      const mathMacrosSettings = (mathSettings.katex && mathSettings.katex.macros) || {};
-      const mathMacros: Record<string, string> = {};
-      for (const [k, v] of Object.entries(mathMacrosSettings)) {
-        if (typeof v === 'string') { mathMacros[k] = v; }
-      }
-      if (mathMacrosFrontmatter) {
-        for (const [k, v] of Object.entries(mathMacrosFrontmatter)) {
-          if (typeof v === 'string') { mathMacros[k] = v; }
-        }
-      }
-      if (mathEnabled) {
-        md.use(markdownItKatex, { enableBareBlocks: true, enableMathBlockInHtml: false });
-        md.use(mathBracketsPlugin);
-        // Route delimiter-path math tokens through renderMath(). Inline \[...\]
-        // tokens carry markup '\\[' and must render as display math; all other
-        // math_inline tokens render inline.
-        md.renderer.rules.math_inline = function (tokens, idx) {
-          const token = tokens[idx];
-          const displayMode = token.markup === '\\[';
-          return renderMath(token.content, displayMode, { macros: mathMacros });
-        };
-        md.renderer.rules.math_block = function (tokens, idx) {
-          return renderMath(tokens[idx].content, true, { macros: mathMacros });
-        };
-        md.use(mathFencePlugin, { macros: mathMacros });
-      }
-
-      // ```plantuml fenced code blocks render as PlantUML diagrams alongside the
-      // @startuml/@enduml block syntax handled by markdown-it-plantuml above.
-      const defaultFenceRenderer = md.renderer.rules.fence;
-      md.renderer.rules.fence = function (tokens, idx, options, env, self) {
-        const token = tokens[idx];
-        if (token.info.trim().toLowerCase() === 'plantuml') {
-          return utils.buildPlantumlImgTag(token.content, plantumlOptions.server);
-        }
-        if (defaultFenceRenderer) {
-          return defaultFenceRenderer(tokens, idx, options, env, self);
-        }
-        return self.renderToken(tokens, idx, options);
-      };
-
-      // Include markdown fragment files with :[alt-text](relative-path-to-file.md) syntax
-      // https://talk.commonmark.org/t/transclusion-or-including-sub-documents-for-reuse/270/13
-      if (vscode.workspace.getConfiguration('markdown-pdf')['markdown-it-include']['enable']) {
-        md.use(markdownItInclude, {
-          root: path.dirname(filename),
-          throwError: false
-        });
-      }
-
-      statusbarmessage.dispose();
-      const html = md.render(matterParts.content);
-
-      // Show warning for missing include files
-      const includeErrorRe = /INCLUDE ERROR: (.+?)(?=<\/h1>|<\/p>|\n)/g;
-      let match;
-      while ((match = includeErrorRe.exec(html)) !== null) {
-        vscode.window.showWarningMessage(match[1]);
-      }
-
-      return { html: html, report: sanitizeReport };
-
-    } catch (error) {
-      if (statusbarmessage) {
-        statusbarmessage.dispose();
-      }
-      reportError({ operation: 'Failed to convert Markdown to HTML.', where: 'convertMarkdownToHtml()', error, context: diagnostics.buildContextSummary(ctx, homeDir), classify: true });
-    }
+    return await convertMarkdown({
+      filename, type, text, extensionRoot: EXTENSION_ROOT,
+      workspaceRoot: vscode.workspace.getWorkspaceFolder(vscode.Uri.file(filename))?.uri.fsPath,
+      config: vscode.workspace.getConfiguration('markdown-pdf'),
+      onWarning: message => { vscode.window.showWarningMessage(message); },
+    });
   } catch (error) {
-    if (statusbarmessage) {
-      statusbarmessage.dispose();
-    }
     reportError({ operation: 'Failed to convert Markdown to HTML.', where: 'convertMarkdownToHtml()', error, context: diagnostics.buildContextSummary(ctx, homeDir), classify: true });
+  } finally {
+    status.dispose();
   }
 }
 
@@ -605,9 +431,14 @@ function exportPdf(
               bottom: vscode.workspace.getConfiguration('markdown-pdf', uri)['margin']['bottom'] || '',
               left: vscode.workspace.getConfiguration('markdown-pdf', uri)['margin']['left'] || ''
             },
+            outline: vscode.workspace.getConfiguration('markdown-pdf', uri)['outline'] !== false,
           };
           const pdfOptions = utils.buildPdfOptions(pdfConfig);
           await page.pdf(pdfOptions);
+          if (vscode.workspace.getConfiguration('markdown-pdf', uri)['relativeFileLinks'] === true) {
+            const rewrittenCount = await rewriteLocalPdfLinksToRelative(exportFilename as string);
+            logger.logInfo('Rewrote ' + rewrittenCount + ' local PDF link(s) to relative file links.');
+          }
         }
 
         // generate png and jpeg
@@ -727,6 +558,20 @@ function readStyles(uri: vscode.Uri, htmlBody: string | undefined): string | und
         return fixHref(uri, href) || '';
       },
     }) || '';
+
+    // Add heading styles only when outline filtering has replaced headings.
+    if (htmlBody && /<div class="h[1-6]"/.test(htmlBody)) {
+      style += `
+<style>
+  div.h1, div.h2, div.h3, div.h4, div.h5, div.h6 { display: block; font-weight: bold; }
+  div.h1 { font-size: 2em; margin: .67em 0; }
+  div.h2 { font-size: 1.5em; margin: .83em 0; }
+  div.h3 { font-size: 1.17em; margin: 1em 0; }
+  div.h4 { font-size: 1em; margin: 1.33em 0; }
+  div.h5 { font-size: .83em; margin: 1.67em 0; }
+  div.h6 { font-size: .67em; margin: 2.33em 0; }
+</style>`;
+    }
 
     // Inline KaTeX CSS with data: URI fonts only when the body actually
     // contains KaTeX output. This keeps unrelated documents small and avoids

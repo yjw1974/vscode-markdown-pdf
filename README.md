@@ -31,7 +31,11 @@ This VS Code extension converts Markdown files to pdf, html, png or jpeg files.
 
 ## What's New
 
-Highlights of new features and improvements since v2. See [Breaking Changes](#breaking-changes) for changes that may affect existing behavior.
+### Unreleased
+
+- Add opt-in relative file links for linked PDFs ([details](#markdown-pdfrelativefilelinks))
+- Add local PlantUML rendering with Java and a JAR ([details](#markdown-pdfplantumljarpath))
+- Add diagram rendering from draw.io XML ([details](#drawio))
 
 ### 2.2.0
 
@@ -187,7 +191,7 @@ See also: [markdown-pdf.markdown-it-include.enable](#markdown-pdfmarkdown-it-inc
 
 #### PlantUML
 
-Render UML diagrams via [PlantUML](https://plantuml.com/) using [markdown-it-plantuml](https://github.com/gmunguia/markdown-it-plantuml). Two equivalent syntaxes are supported; both produce the same `<img>` tag and share the [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver) setting.
+Render UML diagrams via [PlantUML](https://plantuml.com/) using [markdown-it-plantuml](https://github.com/gmunguia/markdown-it-plantuml). Two equivalent syntaxes are supported; both can be rendered by a local JAR or through the [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver) setting.
 
 ##### Fenced code block
 
@@ -219,7 +223,29 @@ Preview (either form produces the same image)
 
 ![PlantUML](images/PlantUML.png)
 
-See also: [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver).
+By default, diagrams are requested from the configured PlantUML server. To render them locally, set [markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath) to a PlantUML JAR file and make sure `java` is available on `PATH`.
+
+See also: [markdown-pdf.plantumlServer](#markdown-pdfplantumlserver), [markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath).
+
+#### draw.io
+
+Put draw.io XML inside a `drawio` fenced code block to render and embed it as SVG with draw.io Desktop.
+
+~~~markdown
+```drawio
+<mxGraphModel>
+  <root>
+    <mxCell id="0"/>
+    <mxCell id="1" parent="0"/>
+    <mxCell id="2" value="Hello" style="rounded=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+      <mxGeometry x="20" y="20" width="120" height="60" as="geometry"/>
+    </mxCell>
+  </root>
+</mxGraphModel>
+```
+~~~
+
+Set [markdown-pdf.drawioExecutablePath](#markdown-pdfdrawioexecutablepath) to the draw.io Desktop executable. Compressed and uncompressed `mxfile` and standalone `mxGraphModel` XML are supported; the first page is rendered for multi-page diagrams. SVGs are embedded in HTML, PDF, PNG, and JPEG exports.
 
 #### Mermaid
 
@@ -384,6 +410,7 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 ||[markdown-pdf.printBackground](#markdown-pdfprintbackground)|resource|
 ||[markdown-pdf.orientation](#markdown-pdforientation)|resource|
 ||[markdown-pdf.pageRanges](#markdown-pdfpageranges)|resource|
+||[markdown-pdf.relativeFileLinks](#markdown-pdfrelativefilelinks)|resource|
 ||[markdown-pdf.format](#markdown-pdfformat)|resource|
 ||[markdown-pdf.width](#markdown-pdfwidth)|resource|
 ||[markdown-pdf.height](#markdown-pdfheight)|resource|
@@ -400,7 +427,9 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 |[PlantUML options](#plantuml-options)|[markdown-pdf.plantumlOpenMarker](#markdown-pdfplantumlopenmarker)| |
 ||[markdown-pdf.plantumlCloseMarker](#markdown-pdfplantumlclosemarker)| |
 ||[markdown-pdf.plantumlServer](#markdown-pdfplantumlserver)| |
+||[markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath)| |
 |[markdown-it-include options](#markdown-it-include-options)|[markdown-pdf.markdown-it-include.enable](#markdown-pdfmarkdown-it-includeenable)| |
+|[draw.io options](#drawio-options)|[markdown-pdf.drawioExecutablePath](#markdown-pdfdrawioexecutablepath)|resource|
 |[mermaid options](#mermaid-options)|[markdown-pdf.mermaidServer](#markdown-pdfmermaidserver)| |
 |[math options](#math-options)|[markdown-pdf.math.enabled](#markdown-pdfmathenabled)| |
 ||[markdown-pdf.math.katex.macros](#markdown-pdfmathkatexmacros)| |
@@ -589,6 +618,15 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 
   - pdf only. [puppeteer page.pdf options](https://github.com/puppeteer/puppeteer/blob/main/docs/api/puppeteer.pdfoptions.md)
 
+#### `markdown-pdf.relativeFileLinks`
+  - Rewrites local PDF links in the generated PDF as relative file links
+  - Enable this when the generated PDF and linked PDF files will be kept in the same folder or moved together
+  - boolean. Default: false
+
+~~~javascript
+"markdown-pdf.relativeFileLinks": true
+~~~
+
 #### `markdown-pdf.displayHeaderFooter`
   - Enables header and footer display
   - boolean. Default: true
@@ -735,11 +773,28 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
     ```
     [plantuml/plantuml-server - Docker Hub](https://hub.docker.com/r/plantuml/plantuml-server/)
 
+#### `markdown-pdf.plantumlJarPath`
+  - Optional path to a local PlantUML JAR. When set, both PlantUML syntaxes are rendered locally with Java and the server is not used.
+  - Relative paths are resolved from the workspace containing the Markdown file. You can also use `${workspaceFolder}/plantuml.jar`.
+  - Default: empty
+  - Relative `!include` paths are resolved from the Markdown file directory.
+  - Java must be available on `PATH`.
+
 ### markdown-it-include options
 
 #### `markdown-pdf.markdown-it-include.enable`
   - Enable markdown-it-include.
   - boolean. Default: true
+
+### draw.io options
+
+#### `markdown-pdf.drawioExecutablePath`
+  - Path to the draw.io Desktop executable. Required for drawio fenced code blocks.
+  - Default: empty
+  - Windows example: `C:\Program Files\draw.io\draw.io.exe`
+  - macOS example: `/Applications/draw.io.app/Contents/MacOS/draw.io`
+  - Linux example: `/usr/bin/drawio`. Desktop exports require a display session or Xvfb.
+  - Supports HTML, PDF, PNG, and JPEG. Rendering failures stop the export and report an error.
 
 ### mermaid options
 
