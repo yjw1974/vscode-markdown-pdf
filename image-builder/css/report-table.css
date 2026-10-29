@@ -1,0 +1,36 @@
+.table-summary-marker {
+	display: none;
+}
+
+.table-summary-marker+table {
+	width: 100%;
+	table-layout: fixed;
+}
+
+.table-summary-marker+table th:nth-child(1),
+.table-summary-marker+table td:nth-child(1) {
+	width: 7%;
+	text-align: center;
+}
+
+.table-summary-marker+table th:nth-child(2),
+.table-summary-marker+table td:nth-child(2) {
+	width: 36%;
+	text-align: left;
+}
+
+.table-summary-marker+table th:nth-child(3),
+.table-summary-marker+table td:nth-child(3),
+.table-summary-marker+table th:nth-child(4),
+.table-summary-marker+table td:nth-child(4),
+.table-summary-marker+table th:nth-child(5),
+.table-summary-marker+table td:nth-child(5) {
+	width: 14%;
+	text-align: center;
+}
+
+.table-summary-marker+table th:nth-child(6),
+.table-summary-marker+table td:nth-child(6) {
+	width: 15%;
+	text-align: center;
+}
