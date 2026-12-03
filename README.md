@@ -429,6 +429,7 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 ||[markdown-pdf.plantumlServer](#markdown-pdfplantumlserver)| |
 ||[markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath)| |
 |[markdown-it-include options](#markdown-it-include-options)|[markdown-pdf.markdown-it-include.enable](#markdown-pdfmarkdown-it-includeenable)| |
+|[markdown-it-multimd-table options](#markdown-it-multimd-table-options)|[markdown-pdf.markdown-it-multimd-table.enable](#markdown-pdfmarkdown-it-multimd-tableenable)| |
 |[draw.io options](#drawio-options)|[markdown-pdf.drawioExecutablePath](#markdown-pdfdrawioexecutablepath)|resource|
 |[mermaid options](#mermaid-options)|[markdown-pdf.mermaidServer](#markdown-pdfmermaidserver)| |
 |[math options](#math-options)|[markdown-pdf.math.enabled](#markdown-pdfmathenabled)| |
@@ -786,6 +787,17 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 #### `markdown-pdf.markdown-it-include.enable`
   - Enable markdown-it-include.
   - boolean. Default: true
+
+### markdown-it-multimd-table options
+
+#### `markdown-pdf.markdown-it-multimd-table.enable`
+  - Enable [markdown-it-multimd-table](https://github.com/redbug312/markdown-it-multimd-table) for extended tables.
+  - Column spans: an empty cell written as `||` merges into the cell on its left.
+  - Row spans: a cell that contains only `^^` merges into the cell above.
+  - Multi-line cells: a row ending with `\` continues on the next line.
+  - Header-less tables and captions (a `[caption]` line right after the table) are also supported.
+  - Write empty cells with a space (`| |`) when they must stay empty.
+  - boolean. Default: false
 
 ### draw.io options
 

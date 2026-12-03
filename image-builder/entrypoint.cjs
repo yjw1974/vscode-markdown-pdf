@@ -7,7 +7,7 @@ const config = {
     executablePath: '/usr/bin/chromium', plantumlJarPath: '/opt/markdown-pdf/plantuml.jar',
     drawioExecutablePath: '/usr/local/bin/drawio-headless',
     plantumlOpenMarker: '```plantuml', plantumlCloseMarker: '```',
-    'markdown-it-include': { enable: true }, sanitize: 'gfm',
+    'markdown-it-include': { enable: true }, 'markdown-it-multimd-table': { enable: true }, sanitize: 'gfm',
     styles: ['/opt/markdown-pdf/css/github-markdown-custom.css', '/opt/markdown-pdf/css/report-table.css'],
     stylesRelativePathFile: false, includeDefaultStyles: false, highlight: true, highlightStyle: 'github.css',
     outline: true, outlineDepthFrom: 2, outlineDepthTo: 5, outlineStartMarker: '<!-- /TOC -->',

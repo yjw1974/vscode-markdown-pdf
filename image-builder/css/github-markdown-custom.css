@@ -1464,6 +1464,26 @@ table>tbody>tr:first-child>th {
 	border-top: none;
 }
 
+/* Multi-line cells (markdown-it-multimd-table) wrap their content in <p>.
+   Follow the cell alignment instead of the body paragraph style. */
+table td>p,
+table th>p {
+	margin: 0;
+	text-align: inherit;
+}
+
+table td>p+p,
+table th>p+p {
+	margin-top: 0.5em;
+}
+
+/* Table captions written as a [caption] line after the table */
+table>caption {
+	padding: 4px 0;
+	font-size: 0.9em;
+	color: #555;
+}
+
 .table-padding td,
 .table-padding th {
 	padding-top: 6px;

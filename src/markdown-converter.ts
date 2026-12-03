@@ -14,6 +14,17 @@ import { mathBracketsPlugin } from './markdown-it-math-brackets';
 import { renderMath } from './math-renderer';
 import { markdownItInclude } from './markdown-it-include';
 import { renderDrawioBlocks } from './drawio-renderer';
+import markdownItMultimdTable from 'markdown-it-multimd-table';
+
+// multibody stays off: it would let a blank line continue a table, which changes
+// how existing GFM documents that place tables next to each other are parsed.
+const MULTIMD_TABLE_OPTIONS = {
+  multiline: true,
+  rowspan: true,
+  headerless: true,
+  multibody: false,
+  autolabel: false,
+};
 
 interface MarkdownOptions {
   filename: string;
@@ -101,6 +112,12 @@ export async function convertMarkdown(options: MarkdownOptions): Promise<{ html:
       // markdown-it-container
       // https://github.com/markdown-it/markdown-it-container
       md.use(markdownItContainer, '', utils.buildContainerRenderer());
+
+      // Extended tables: cell spans, multi-line cells, header-less tables and captions
+      // https://github.com/redbug312/markdown-it-multimd-table
+      if (config['markdown-it-multimd-table']?.['enable'] === true) {
+        md.use(markdownItMultimdTable, MULTIMD_TABLE_OPTIONS);
+      }
 
       // PlantUML
       // https://github.com/gmunguia/markdown-it-plantuml

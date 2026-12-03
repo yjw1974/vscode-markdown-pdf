@@ -427,6 +427,7 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 ||[markdown-pdf.plantumlServer](#markdown-pdfplantumlserver)| |
 ||[markdown-pdf.plantumlJarPath](#markdown-pdfplantumljarpath)| |
 |[markdown-it-include options](#markdown-it-include-options)|[markdown-pdf.markdown-it-include.enable](#markdown-pdfmarkdown-it-includeenable)| |
+|[markdown-it-multimd-table options](#markdown-it-multimd-table-options)|[markdown-pdf.markdown-it-multimd-table.enable](#markdown-pdfmarkdown-it-multimd-tableenable)| |
 |[draw.io options](#drawio-options)|[markdown-pdf.drawioExecutablePath](#markdown-pdfdrawioexecutablepath)|resource|
 |[mermaid options](#mermaid-options)|[markdown-pdf.mermaidServer](#markdown-pdfmermaidserver)| |
 |[math options](#math-options)|[markdown-pdf.math.enabled](#markdown-pdfmathenabled)| |
@@ -783,6 +784,17 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 #### `markdown-pdf.markdown-it-include.enable`
   - markdown-it-include を有効にします
   - boolean. Default: true
+
+### markdown-it-multimd-table options
+
+#### `markdown-pdf.markdown-it-multimd-table.enable`
+  - [markdown-it-multimd-table](https://github.com/redbug312/markdown-it-multimd-table) による拡張表を有効にします
+  - 横の結合: `||` のように中身のない空セルは、左のセルと結合されます
+  - 縦の結合: `^^` だけのセルは、上のセルと結合されます
+  - セル内の複数行: 行末に `\` を付けると、次の行に続けて書けます
+  - ヘッダーのない表と、表の直後の `[題名]` 行による表の題名も使えます
+  - 空のままにしたいセルは、`| |` のようにスペースを入れて書いてください
+  - boolean. Default: false
 
 ### draw.io options
 
