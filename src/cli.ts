@@ -4,6 +4,7 @@ import { pathToFileURL } from 'url';
 import puppeteer from 'puppeteer-core';
 import { convertMarkdown } from './markdown-converter';
 import { rewriteLocalFileLinksToRelative } from './pdf-links';
+import { fixDuplicatedOutlineTitles, readHeadingTexts } from './pdf-outline';
 import * as utils from './utils';
 
 async function main(): Promise<void> {
@@ -50,11 +51,14 @@ div.h5{font-size:.83em;margin:1.67em 0}div.h6{font-size:.67em;margin:2.33em 0}
     page.on('dialog', dialog => { void dialog.dismiss(); });
     page.setDefaultTimeout(0);
     await page.goto(pathToFileURL(tmp).href, { waitUntil: 'networkidle0' });
+    const outline = config.outline !== false;
+    const headingTexts = outline ? await readHeadingTexts(page) : [];
     await page.pdf(utils.buildPdfOptions({ path: output, width: config.width || '', height: config.height || '',
       format: config.format || 'A4', orientation: config.orientation || '', scale: config.scale,
       displayHeaderFooter: config.displayHeaderFooter, headerTemplate: config.headerTemplate || '',
       footerTemplate: config.footerTemplate || '', printBackground: config.printBackground,
-      pageRanges: config.pageRanges || '', margin: config.margin, outline: config.outline !== false }));
+      pageRanges: config.pageRanges || '', margin: config.margin, outline }));
+    if (outline) await fixDuplicatedOutlineTitles(output, headingTexts);
     if (config.relativeFileLinks === true) await rewriteLocalFileLinksToRelative(output);
     console.log(output);
   } finally {

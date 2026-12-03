@@ -10,6 +10,7 @@ import * as chromiumResolver from './chromium-resolver';
 import * as logger from './logger';
 import * as diagnostics from './diagnostics';
 import { rewriteLocalFileLinksToRelative } from './pdf-links';
+import { fixDuplicatedOutlineTitles, readHeadingTexts } from './pdf-outline';
 import puppeteer from 'puppeteer-core';
 
 const EXTENSION_ROOT = path.join(__dirname, '..');
@@ -434,7 +435,14 @@ function exportPdf(
             outline: vscode.workspace.getConfiguration('markdown-pdf', uri)['outline'] !== false,
           };
           const pdfOptions = utils.buildPdfOptions(pdfConfig);
+          const headingTexts = pdfConfig.outline ? await readHeadingTexts(page) : [];
           await page.pdf(pdfOptions);
+          if (pdfConfig.outline) {
+            const fixedCount = await fixDuplicatedOutlineTitles(exportFilename as string, headingTexts);
+            if (fixedCount > 0) {
+              logger.logInfo('Fixed ' + fixedCount + ' duplicated PDF outline title(s).');
+            }
+          }
           if (vscode.workspace.getConfiguration('markdown-pdf', uri)['relativeFileLinks'] === true) {
             const rewrittenCount = await rewriteLocalFileLinksToRelative(exportFilename as string);
             logger.logInfo('Rewrote ' + rewrittenCount + ' local PDF link(s) to relative file links.');
