@@ -28,7 +28,7 @@ foreach ($package in @('highlight.js', 'emoji-images', 'katex')) {
     Copy-Item -Recurse -Force (Join-Path $source "node_modules\$package\$assets\*") $assetTarget
 }
 Copy-Item -Force (Join-Path $source 'dist\cli.js') (Join-Path $context 'cli.js')
-Copy-Item -Force (Join-Path $PSScriptRoot 'plantuml-1.2026.9.jar') (Join-Path $context 'plantuml.jar')
+Copy-Item -Force (Join-Path $PSScriptRoot 'plantuml-1.2026.10.jar') (Join-Path $context 'plantuml.jar')
 Copy-Item -Force (Join-Path $PSScriptRoot 'plantumlstyle.iuml') $context
 Copy-Item -Recurse -Force (Join-Path $PSScriptRoot 'css\*') (Join-Path $context 'css')
 Copy-Item -Recurse -Force (Join-Path $PSScriptRoot 'webfonts\*') (Join-Path $context 'webfonts')
