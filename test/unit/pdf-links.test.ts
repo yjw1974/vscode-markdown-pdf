@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName } from 'pdf-lib';
-import { getRelativePdfPath, rewriteLocalPdfLinksToRelative } from '../../src/pdf-links';
+import { getRelativeFilePath, rewriteLocalFileLinksToRelative } from '../../src/pdf-links';
 
 function createLinkAnnotation(pdfDoc: PDFDocument, uri: string): PDFDict {
   return pdfDoc.context.obj({
@@ -51,7 +51,7 @@ describe('pdf-links', function () {
       pdfDoc.catalog.set(PDFName.of('Outlines'), outlinesRef);
       fs.writeFileSync(mainPdf, await pdfDoc.save());
 
-      assert.strictEqual(await rewriteLocalPdfLinksToRelative(mainPdf), 1);
+      assert.strictEqual(await rewriteLocalFileLinksToRelative(mainPdf), 1);
       const rewritten = await PDFDocument.load(fs.readFileSync(mainPdf));
       const savedOutlines = rewritten.catalog.lookup(PDFName.of('Outlines'), PDFDict);
       const savedItem = savedOutlines.lookup(PDFName.of('First'), PDFDict);
@@ -64,11 +64,11 @@ describe('pdf-links', function () {
 
   it('calculates a portable relative path using forward slashes', function () {
     assert.strictEqual(
-      getRelativePdfPath(path.join('output', 'main.pdf'), path.join('output', '比較資料.pdf')),
+      getRelativeFilePath(path.join('output', 'main.pdf'), path.join('output', '比較資料.pdf')),
       '比較資料.pdf',
     );
     assert.strictEqual(
-      getRelativePdfPath(path.join('output', 'nested', 'main.pdf'), path.join('output', '比較資料.pdf')),
+      getRelativeFilePath(path.join('output', 'nested', 'main.pdf'), path.join('output', '比較資料.pdf')),
       '../比較資料.pdf',
     );
   });
@@ -85,7 +85,7 @@ describe('pdf-links', function () {
         : targetUri;
       await createPdfWithLink(mainPdf, chromiumStyleUri);
 
-      assert.strictEqual(await rewriteLocalPdfLinksToRelative(mainPdf), 1);
+      assert.strictEqual(await rewriteLocalFileLinksToRelative(mainPdf), 1);
 
       const pdfDoc = await PDFDocument.load(fs.readFileSync(mainPdf));
       const annotations = pdfDoc.getPages()[0].node.lookup(PDFName.of('Annots'), PDFArray);
@@ -100,16 +100,16 @@ describe('pdf-links', function () {
     }
   });
 
-  it('leaves external and non-PDF links unchanged', async function () {
+  it('leaves external links unchanged and rewrites non-PDF links', async function () {
     const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'markdown-pdf-relative-links-'));
     try {
       const externalPdf = path.join(tempDirectory, 'external.pdf');
       await createPdfWithLink(externalPdf, 'https://example.com/comparison.pdf');
-      assert.strictEqual(await rewriteLocalPdfLinksToRelative(externalPdf), 0);
+      assert.strictEqual(await rewriteLocalFileLinksToRelative(externalPdf), 0);
 
       const nonPdf = path.join(tempDirectory, 'non-pdf.pdf');
       await createPdfWithLink(nonPdf, pathToFileURL(path.join(tempDirectory, 'notes.txt')).href);
-      assert.strictEqual(await rewriteLocalPdfLinksToRelative(nonPdf), 0);
+      assert.strictEqual(await rewriteLocalFileLinksToRelative(nonPdf), 1);
     } finally {
       fs.rmSync(tempDirectory, { recursive: true, force: true });
     }

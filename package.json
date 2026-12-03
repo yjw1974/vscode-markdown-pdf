@@ -956,7 +956,7 @@
         "markdown-pdf.relativeFileLinks": {
           "type": "boolean",
           "default": false,
-          "description": "pdf only. Rewrite local PDF links as relative file links so linked PDFs can be moved together with the generated PDF."
+          "description": "pdf only. Rewrite local file links as paths relative to the generated PDF. PDF targets use GoToR; other targets use Launch."
         },
         "markdown-pdf.drawioExecutablePath": {
           "type": "string",

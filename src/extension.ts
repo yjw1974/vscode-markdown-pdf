@@ -9,7 +9,7 @@ import * as utils from './utils';
 import * as chromiumResolver from './chromium-resolver';
 import * as logger from './logger';
 import * as diagnostics from './diagnostics';
-import { rewriteLocalPdfLinksToRelative } from './pdf-links';
+import { rewriteLocalFileLinksToRelative } from './pdf-links';
 import puppeteer from 'puppeteer-core';
 
 const EXTENSION_ROOT = path.join(__dirname, '..');
@@ -436,7 +436,7 @@ function exportPdf(
           const pdfOptions = utils.buildPdfOptions(pdfConfig);
           await page.pdf(pdfOptions);
           if (vscode.workspace.getConfiguration('markdown-pdf', uri)['relativeFileLinks'] === true) {
-            const rewrittenCount = await rewriteLocalPdfLinksToRelative(exportFilename as string);
+            const rewrittenCount = await rewriteLocalFileLinksToRelative(exportFilename as string);
             logger.logInfo('Rewrote ' + rewrittenCount + ' local PDF link(s) to relative file links.');
           }
         }

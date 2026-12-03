@@ -3,7 +3,7 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import puppeteer from 'puppeteer-core';
 import { convertMarkdown } from './markdown-converter';
-import { rewriteLocalPdfLinksToRelative } from './pdf-links';
+import { rewriteLocalFileLinksToRelative } from './pdf-links';
 import * as utils from './utils';
 
 async function main(): Promise<void> {
@@ -55,7 +55,7 @@ div.h5{font-size:.83em;margin:1.67em 0}div.h6{font-size:.67em;margin:2.33em 0}
       displayHeaderFooter: config.displayHeaderFooter, headerTemplate: config.headerTemplate || '',
       footerTemplate: config.footerTemplate || '', printBackground: config.printBackground,
       pageRanges: config.pageRanges || '', margin: config.margin, outline: config.outline !== false }));
-    if (config.relativeFileLinks === true) await rewriteLocalPdfLinksToRelative(output);
+    if (config.relativeFileLinks === true) await rewriteLocalFileLinksToRelative(output);
     console.log(output);
   } finally {
     if (browser) await browser.close();

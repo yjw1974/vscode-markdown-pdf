@@ -15,7 +15,7 @@ function getFilePath(uri: string): string | undefined {
   }
 }
 
-export function getRelativePdfPath(sourcePdfPath: string, targetPath: string): string | undefined {
+export function getRelativeFilePath(sourcePdfPath: string, targetPath: string): string | undefined {
   const relativePath = path.relative(path.dirname(sourcePdfPath), targetPath);
   if (!relativePath || path.isAbsolute(relativePath)) {
     return undefined;
@@ -39,7 +39,21 @@ function createRemotePdfAction(pdfDoc: PDFDocument, relativePath: string): PDFDi
   });
 }
 
-export async function rewriteLocalPdfLinksToRelative(pdfPath: string): Promise<number> {
+function createLaunchFileAction(pdfDoc: PDFDocument, relativePath: string): PDFDict {
+  const fileSpec = pdfDoc.context.obj({
+    Type: 'Filespec',
+    F: PDFHexString.fromText(relativePath),
+    UF: PDFHexString.fromText(relativePath),
+  });
+
+  return pdfDoc.context.obj({
+    Type: 'Action',
+    S: 'Launch',
+    F: fileSpec,
+  });
+}
+
+export async function rewriteLocalFileLinksToRelative(pdfPath: string): Promise<number> {
   const pdfDoc = await PDFDocument.load(fs.readFileSync(pdfPath));
   let rewrittenCount = 0;
 
@@ -76,16 +90,19 @@ export async function rewriteLocalPdfLinksToRelative(pdfPath: string): Promise<n
       }
 
       const targetPath = getFilePath(uriObject.decodeText());
-      if (!targetPath || path.extname(targetPath).toLowerCase() !== '.pdf') {
+      if (!targetPath) {
         continue;
       }
 
-      const relativePath = getRelativePdfPath(pdfPath, targetPath);
+      const relativePath = getRelativeFilePath(pdfPath, targetPath);
       if (!relativePath) {
         continue;
       }
 
-      annotation.set(PDFName.of('A'), createRemotePdfAction(pdfDoc, relativePath));
+      const relativeAction = path.extname(targetPath).toLowerCase() === '.pdf'
+        ? createRemotePdfAction(pdfDoc, relativePath)
+        : createLaunchFileAction(pdfDoc, relativePath);
+      annotation.set(PDFName.of('A'), relativeAction);
       annotation.delete(PDFName.of('Dest'));
       rewrittenCount += 1;
     }

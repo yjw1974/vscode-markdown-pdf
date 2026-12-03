@@ -619,8 +619,9 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
   - pdf only. [puppeteer page.pdf options](https://github.com/puppeteer/puppeteer/blob/main/docs/api/puppeteer.pdfoptions.md)
 
 #### `markdown-pdf.relativeFileLinks`
-  - Rewrites local PDF links in the generated PDF as relative file links
-  - Enable this when the generated PDF and linked PDF files will be kept in the same folder or moved together
+  - Rewrites local file links, including non-PDF files, as paths relative to the generated PDF
+  - Enable this when the generated PDF and linked files will keep the same relative layout when moved together
+  - PDF viewers may warn or restrict non-PDF links
   - boolean. Default: false
 
 ~~~javascript

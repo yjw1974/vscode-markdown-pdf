@@ -616,8 +616,9 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
   - pdf only. [puppeteer page.pdf options](https://github.com/puppeteer/puppeteer/blob/main/docs/api/puppeteer.pdfoptions.md)
 
 #### `markdown-pdf.relativeFileLinks`
-  - 生成されたPDF内のローカルPDFリンクを相対ファイルリンクに変換します
-  - 生成されたPDFとリンク先PDFを同じフォルダに置く場合や、一緒に移動する場合に有効にします
+  - 生成されたPDF内のローカルファイルリンク（PDF以外を含む）を、出力PDFからの相対パスに変換します
+  - PDFリンクはPDF内の指定先を開き、その他のファイルは関連付けられたアプリで開きます
+  - PDFビューアーの設定によっては、非PDFリンクが警告または制限される場合があります
   - boolean. Default: false
 
 ~~~javascript
