@@ -929,6 +929,16 @@
           "default": false,
           "description": "Enable markdown-it-multimd-table for extended tables: column spans with empty cells (||), row spans with ^^, multi-line cells ending with a backslash, header-less tables and captions."
         },
+        "markdown-pdf.tableAutoWidth.enable": {
+          "type": "boolean",
+          "default": false,
+          "description": "Size table columns to their content in PDF exports: short columns stay on one line and the remaining width goes to the columns with long text. Tables with a <colgroup> or explicit cell widths keep their layout."
+        },
+        "markdown-pdf.tableAutoWidth.exclude": {
+          "type": "string",
+          "default": "",
+          "description": "CSS selector of tables that keep the column widths of the stylesheet when markdown-pdf.tableAutoWidth.enable is true (e.g. .no-auto-width table)."
+        },
         "markdown-pdf.mermaidServer": {
           "type": "string",
           "default": "https://unpkg.com/mermaid/dist/mermaid.min.js",

@@ -8,6 +8,7 @@
 * Add the `markdown-pdf.plantumlJarPath` setting to render PlantUML diagrams locally with Java and a PlantUML JAR. The existing PlantUML server remains the default when the setting is empty
 * Add draw.io XML rendering in `drawio` fenced code blocks, using the new `markdown-pdf.drawioExecutablePath` setting to export locally with draw.io Desktop. Embed the first page as SVG in HTML, PDF, PNG, and JPEG exports
 * Add the opt-in `markdown-pdf.markdown-it-multimd-table.enable` setting for extended tables with column and row spans, multi-line cells, header-less tables and captions
+* Add the opt-in `markdown-pdf.tableAutoWidth.enable` setting to size table columns to their content in PDF exports, keeping short columns on one line and giving the remaining width to columns with long text
 
 ### Fixes
 

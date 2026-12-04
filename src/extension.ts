@@ -11,6 +11,7 @@ import * as logger from './logger';
 import * as diagnostics from './diagnostics';
 import { rewriteLocalFileLinksToRelative } from './pdf-links';
 import { fixDuplicatedOutlineTitles, readHeadingTexts } from './pdf-outline';
+import { applyTableAutoWidth } from './table-auto-width';
 import puppeteer from 'puppeteer-core';
 
 const EXTENSION_ROOT = path.join(__dirname, '..');
@@ -436,6 +437,11 @@ function exportPdf(
           };
           const pdfOptions = utils.buildPdfOptions(pdfConfig);
           const headingTexts = pdfConfig.outline ? await readHeadingTexts(page) : [];
+          const tableAutoWidth = vscode.workspace.getConfiguration('markdown-pdf', uri)['tableAutoWidth'] || {};
+          if (tableAutoWidth['enable'] === true) {
+            const adjustedCount = await applyTableAutoWidth(page, pdfOptions, { exclude: tableAutoWidth['exclude'] || '' });
+            logger.logInfo('Sized the columns of ' + adjustedCount + ' table(s) to their content.');
+          }
           await page.pdf(pdfOptions);
           if (pdfConfig.outline) {
             const fixedCount = await fixDuplicatedOutlineTitles(exportFilename as string, headingTexts);

@@ -411,6 +411,8 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 ||[markdown-pdf.orientation](#markdown-pdforientation)|resource|
 ||[markdown-pdf.pageRanges](#markdown-pdfpageranges)|resource|
 ||[markdown-pdf.relativeFileLinks](#markdown-pdfrelativefilelinks)|resource|
+||[markdown-pdf.tableAutoWidth.enable](#markdown-pdftableautowidthenable)|resource|
+||[markdown-pdf.tableAutoWidth.exclude](#markdown-pdftableautowidthexclude)|resource|
 ||[markdown-pdf.format](#markdown-pdfformat)|resource|
 ||[markdown-pdf.width](#markdown-pdfwidth)|resource|
 ||[markdown-pdf.height](#markdown-pdfheight)|resource|
@@ -627,6 +629,22 @@ To collect environment information for a bug report, run `Markdown PDF: Output D
 
 ~~~javascript
 "markdown-pdf.relativeFileLinks": true
+~~~
+
+#### `markdown-pdf.tableAutoWidth.enable`
+  - Sizes table columns to their content before the PDF is printed
+  - When every column fits on one line, the width is shared in proportion to the content
+  - Otherwise short columns (numbers, dates, names) stay on one line and the remaining width goes to the columns with long text. Words are kept unbroken as long as they fit; longer words such as URLs break inside their cells
+  - Tables with a `<colgroup>` / `<col>` or explicit cell widths (`width` attribute or `style="width: ..."`) and nested tables keep their layout
+  - The table itself keeps the width given by the stylesheet
+  - boolean. Default: false
+
+#### `markdown-pdf.tableAutoWidth.exclude`
+  - CSS selector of tables that keep the column widths of the stylesheet when `markdown-pdf.tableAutoWidth.enable` is true
+  - string. Default: `""`
+
+~~~javascript
+"markdown-pdf.tableAutoWidth.exclude": ".no-auto-width table"
 ~~~
 
 #### `markdown-pdf.displayHeaderFooter`

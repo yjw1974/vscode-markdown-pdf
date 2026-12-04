@@ -8,6 +8,7 @@ const config = {
     drawioExecutablePath: '/usr/local/bin/drawio-headless',
     plantumlOpenMarker: '```plantuml', plantumlCloseMarker: '```',
     'markdown-it-include': { enable: true }, 'markdown-it-multimd-table': { enable: true }, sanitize: 'gfm',
+    tableAutoWidth: { enable: true, exclude: '.cover-ref-info-table, .cover-ref-stamp-table, .table-summary-marker + table, .no-auto-width table' },
     styles: ['/opt/markdown-pdf/css/github-markdown-custom.css', '/opt/markdown-pdf/css/report-table.css'],
     stylesRelativePathFile: false, includeDefaultStyles: false, highlight: true, highlightStyle: 'github.css',
     outline: true, outlineDepthFrom: 2, outlineDepthTo: 5, outlineStartMarker: '<!-- /TOC -->',

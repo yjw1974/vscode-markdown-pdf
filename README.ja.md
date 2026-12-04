@@ -409,6 +409,8 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 ||[markdown-pdf.orientation](#markdown-pdforientation)|resource|
 ||[markdown-pdf.pageRanges](#markdown-pdfpageranges)|resource|
 ||[markdown-pdf.relativeFileLinks](#markdown-pdfrelativefilelinks)|resource|
+||[markdown-pdf.tableAutoWidth.enable](#markdown-pdftableautowidthenable)|resource|
+||[markdown-pdf.tableAutoWidth.exclude](#markdown-pdftableautowidthexclude)|resource|
 ||[markdown-pdf.format](#markdown-pdfformat)|resource|
 ||[markdown-pdf.width](#markdown-pdfwidth)|resource|
 ||[markdown-pdf.height](#markdown-pdfheight)|resource|
@@ -624,6 +626,22 @@ Markdown PDF は PDF/PNG/JPEG エクスポートに Chromium ベースのブラ�
 
 ~~~javascript
 "markdown-pdf.relativeFileLinks": true
+~~~
+
+#### `markdown-pdf.tableAutoWidth.enable`
+  - PDF を出力する前に、表の列幅を列の内容に合わせて調整します
+  - すべての列が 1 行に収まる場合は、内容の幅の比率で表の幅を配分します
+  - 収まらない場合は、番号・日付・名前などの短い列を 1 行のまま残し、残りの幅を長い文章の列に配分します。単語は収まる範囲で途中で分割せず、URL のように長すぎる単語はセル内で折り返します
+  - `<colgroup>` / `<col>` やセルの幅指定（`width` 属性や `style="width: ..."`）がある表と、入れ子の表は調整しません
+  - 表そのものの幅は、スタイルシートの指定のままです
+  - boolean. Default: false
+
+#### `markdown-pdf.tableAutoWidth.exclude`
+  - `markdown-pdf.tableAutoWidth.enable` が有効なときに、調整せずスタイルシートの列幅のままにする表の CSS セレクター
+  - string. Default: `""`
+
+~~~javascript
+"markdown-pdf.tableAutoWidth.exclude": ".no-auto-width table"
 ~~~
 
 #### `markdown-pdf.displayHeaderFooter`
