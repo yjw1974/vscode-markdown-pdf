@@ -1427,7 +1427,8 @@ table {
 	margin-top: 12px;
 	margin-bottom: 20px;
 	/* width: 100%; */
-	text-align: center;
+	/* 揃えを指定していない列は左寄せ。:---: / ---: の列はセルのインライン指定が優先される */
+	text-align: left;
 	border-collapse: collapse;
 	border-spacing: 0;
 	font-size: 10.5pt;
@@ -1527,7 +1528,8 @@ table>caption {
 	width: 100%;
 	height: 100%;
 	pointer-events: none;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cline x1='100' y1='0' x2='0' y2='100' stroke='%23AAA' stroke-width='0.5' vector-effect='non-scaling-stroke' shape-rendering='geometricPrecision'/%3E%3C/svg%3E");
+	/* 斜線は押印欄の罫線と同じ色・太さにそろえる */
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cline x1='100' y1='0' x2='0' y2='100' stroke='%23555' stroke-width='1' vector-effect='non-scaling-stroke' shape-rendering='geometricPrecision'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
 	background-position: center;
 	background-size: 100% 100%;
@@ -1819,18 +1821,28 @@ hr {
 	gap: 10mm;
 }
 
+/* 罫線を collapse で重ねると線の太さや位置がそろわないため、
+   外枠の上・左は表に、各セルには右・下だけに線を引いて重ならないようにする */
 .cover-ref-stamp-table {
 	width: 96mm;
 	margin: 0 auto;
-	border-collapse: collapse;
+	border-collapse: separate;
 	border-spacing: 0;
+	table-layout: fixed;
+	border: 0;
+	border-top: 1px solid #555;
+	border-left: 1px solid #555;
 	font-size: 12.5pt;
 	color: #333;
 }
 
 .cover-ref-stamp-table th,
 .cover-ref-stamp-table td {
-	border: 0.8px solid #cfd4da;
+	width: 33.333%;
+	border: 0;
+	border-right: 1px solid #555;
+	border-bottom: 1px solid #555;
+	background: #fff;
 	text-align: center;
 }
 
@@ -1980,7 +1992,6 @@ body table:not(.cover-ref-info-table):not(.cover-ref-stamp-table) td {
 body table:not(.cover-ref-info-table):not(.cover-ref-stamp-table) thead th,
 body table:not(.cover-ref-info-table):not(.cover-ref-stamp-table)>tbody:first-child>tr:first-child>th {
 	font-weight: 700;
-	text-align: center;
 	color: #111827;
 	background-color: #f3f4f6;
 	border-top: 1.6px solid #344054;
@@ -1990,7 +2001,6 @@ body table:not(.cover-ref-info-table):not(.cover-ref-stamp-table)>tbody:first-ch
 /* Markdown変換でtheadが作られない場合の先頭行ヘッダー対策 */
 body table:not(.cover-ref-info-table):not(.cover-ref-stamp-table)>tbody>tr:first-child>th {
 	font-weight: 700;
-	text-align: center;
 	color: #111827;
 	background-color: #f3f4f6;
 	border-top: 1.6px solid #344054;
@@ -2038,12 +2048,6 @@ body table:not(.cover-ref-info-table):not(.cover-ref-stamp-table) code {
 .cover-ref-info-table tbody tr:last-child th,
 .cover-ref-info-table tbody tr:last-child td {
 	border-bottom: none !important;
-}
-
-.cover-ref-stamp-table th,
-.cover-ref-stamp-table td {
-	border: 0.8px solid #cfd4da !important;
-	background-color: #ffffff !important;
 }
 
 @media print {
